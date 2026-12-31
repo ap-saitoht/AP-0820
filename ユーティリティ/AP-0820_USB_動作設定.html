@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AP-0820 コマンド設定ユーティリティ</title>
+    <style>
+        body {
+            font-family: "Segoe UI", Meiryo, sans-serif;
+            margin: 16px;
+            background-color: #f5f7fa;
+            color: #333;
+        }
+        h1 {
+            font-size: 1.35rem;
+            margin: 0 0 12px 0;
+            color: #1a202c;
+        }
+        .header-bar {
+            background: #fff;
+            padding: 12px 16px;
+            border-radius: 6px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+        }
+        .container {
+            display: grid;
+            grid-template-columns: 1.25fr 0.75fr;
+            gap: 16px;
+        }
+        @media (max-width: 1080px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+        .panel {
+            background: #fff;
+            padding: 16px;
+            border-radius: 6px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .panel h2 {
+            font-size: 1.02rem;
+            margin: 0 0 10px 0;
+            padding-bottom: 5px;
+            border-bottom: 2px solid #e2e8f0;
+            color: #2d3748;
+        }
+        .note {
+            font-size: 0.82rem;
+            color: #c53030;
+            margin-top: 5px;
+        }
+        .cmd-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 55vh;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        .cmd-row {
+            display: grid;
+            grid-template-columns: 145px 1fr auto;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 8px;
+            border-bottom: 1px solid #edf2f7;
+            font-size: 0.88rem;
+        }
+        @media (max-width: 640px) {
+            .cmd-row {
+                grid-template-columns: 1fr;
+            }
+        }
+        .cmd-row:hover {
+            background-color: #f7fafc;
+        }
+        .cmd-label {
+            font-weight: 600;
+            color: #2d3748;
+        }
+        .cmd-label small {
+            display: block;
+            font-weight: normal;
+            font-size: 0.75rem;
+            color: #718096;
+        }
+        input[type="text"], input[type="number"], select {
+            padding: 5px 8px;
+            border: 1px solid #cbd5e0;
+            border-radius: 4px;
+            font-size: 0.88rem;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .header-bar select {
+            width: auto;
+        }
+        button {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 4px;
+            background-color: #3182ce;
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.82rem;
+            white-space: nowrap;
+        }
+        button:hover:not(:disabled) {
+            background-color: #2b6cb0;
+        }
+        button:disabled {
+            background-color: #a0aec0;
+            cursor: not-allowed;
+        }
+        button.btn-open:not(:disabled) { background-color: #38a169; }
+        button.btn-open:hover:not(:disabled) { background-color: #2f855a; }
+        button.btn-close:not(:disabled) { background-color: #e53e3e; }
+        button.btn-close:hover:not(:disabled) { background-color: #c53030; }
+        button.btn-danger:not(:disabled) { background-color: #dd6b20; }
+        button.btn-danger:hover:not(:disabled) { background-color: #c05621; }
+        button.btn-sub:not(:disabled) { background-color: #718096; }
+        button.btn-sub:hover:not(:disabled) { background-color: #4a5568; }
+        button.btn-batch:not(:disabled) { background-color: #2b6cb0; padding: 7px 14px; }
+        button.btn-batch:hover:not(:disabled) { background-color: #1a365d; }
+        button.btn-file:not(:disabled) { background-color: #319795; }
+        button.btn-file:hover:not(:disabled) { background-color: #285e61; }
+
+        .sys-btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .fs-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            padding: 10px;
+            margin-top: 10px;
+        }
+        .fs-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        .fs-file-io {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed #cbd5e0;
+        }
+        .log-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        textarea#logArea {
+            width: 100%;
+            height: 72vh;
+            box-sizing: border-box;
+            font-family: Consolas, Monaco, "Courier New", monospace;
+            font-size: 0.84rem;
+            padding: 10px;
+            border: 1px solid #cbd5e0;
+            border-radius: 4px;
+            background-color: #1a202c;
+            color: #e2e8f0;
+            resize: vertical;
+            line-height: 1.4;
+        }
+        .status-badge {
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            background: #fed7d7;
+            color: #9b2c2c;
+        }
+        .status-badge.connected {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+        .inline-inputs {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+        .chk-label {
+            font-size: 0.83rem;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>AP-0820 コマンド設定ユーティリティ <span style="font-size:0.85rem; font-weight:normal; color:#718096;">Ver 1.0</span></h1>
+
+    <div class="header-bar">
+        <span id="connStatus" class="status-badge">未接続</span>
+        <button id="btnOpen" class="btn-open" onclick="openButtonClick()">ポート Open</button>
+        <button id="btnClose" class="btn-close" onclick="closeButtonClick()" disabled>ポート Close</button>
+        <label>受信Timeout(ms):
+            <select id="timeoutSelect">
+                <option value="0">0</option>
+                <option value="10">10</option>
+                <option value="50" selected>50</option>
+                <option value="100">100</option>
+                <option value="500">500</option>
+                <option value="1000">1000</option>
+            </select>
+        </label>
+        <label>分割送信Timeout(ms):
+            <select id="ackTimeoutSelect">
+                <option value="1000">1000</option>
+                <option value="3000" selected>3000</option>
+                <option value="5000">5000</option>
+                <option value="10000">10000</option>
+            </select>
+        </label>
+        <label>文字コード:
+            <select id="encodeSelect">
+                <option value="utf-8" selected>UTF-8</option>
+                <option value="shift-jis">SJIS</option>
+            </select>
+        </label>
+        <span style="font-size:0.75rem; font-weight:normal; color:#718096;">テキストデータには制御コード表記（&lt;NUL&gt;～&lt;US&gt;、&lt;SPC&gt;）が使用できます。</span>
+    </div>
+
+    <div class="container">
+        <!-- 左パネル：コマンド操作 -->
+        <div class="panel">
+            <h2>デバイス情報コマンド</h2>
+            <div class="sys-btn-group">
+                <button class="cmd-btn" onclick="sendCmd('conf')" disabled>設定値表示 (conf)</button>
+                <button class="cmd-btn" onclick="sendCmd('info')" disabled>デバイス情報表示 (info)</button>
+                <button class="cmd-btn" onclick="sendCmd('list')" disabled>ファイル一覧 (list)</button>
+                <button class="cmd-btn btn-danger" onclick="sendCmd('reset')" disabled>再起動 (reset)</button>
+                <button class="cmd-btn btn-danger" onclick="confirmClear()" disabled>設定初期化 (clear)</button>
+                <button class="cmd-btn btn-danger" onclick="fileFormat()" disabled>フォーマット (format)</button>
+            </div>
+
+            <h2>動作設定コマンド</h2>
+            <div class="sys-btn-group">
+                <input type="file" id="jsonFileInput" accept=".json" style="display:none;" onchange="importJsonFile(event)">
+                <button class="btn-sub" onclick="document.getElementById('jsonFileInput').click()">設定ファイル読込</button>
+                <button class="btn-sub" onclick="exportJsonFile()">現在値を保存</button>
+                <button class="cmd-btn btn-batch" onclick="sendBatchSettings()" disabled>入力項目を一括送信</button>
+                <label class="chk-label">
+                    <input type="checkbox" id="autoResetAfterBatch" checked> 一括送信後に再起動
+                </label>
+                <div class="note">※空欄は「一括送信」の対象外になります。</div>
+            </div>
+
+            <div class="cmd-grid">
+                <!-- ログ出力モード -->
+                <div class="cmd-row">
+                    <div class="cmd-label">ログ出力モード<small>log=0～2</small></div>
+                    <select id="param_log">
+                        <option value="" selected></option>
+                        <option value="0">0: 出力しない</option>
+                        <option value="1">1: 通常出力</option>
+                        <option value="2">2: HEX出力</option>
+                    </select>
+                    <button class="cmd-btn" onclick="sendParam('log', 'param_log')" disabled>送信</button>
+                </div>
+
+                <!-- ReadOnly -->
+                <div class="cmd-row">
+                    <div class="cmd-label">ReadOnlyモード<small>read=0～3</small></div>
+                    <select id="param_read">
+                        <option value="" selected></option>
+                        <option value="0">0: 無効</option>
+                        <option value="1">1: QR/RFID読取</option>
+                        <option value="2">2: RFID読取 → QR読取</option>
+                        <option value="3">3: QR/RFID読取 (1回のみ)</option>
+                    </select>
+                    <button class="cmd-btn" onclick="sendParam('read', 'param_read')" disabled>送信</button>
+                </div>
+
+                <!-- ホスト -->
+                <div class="cmd-row">
+                    <div class="cmd-label">ホスト通信先<small>host=U/B/W/H/P</small></div>
+                    <select id="param_host">
+                        <option value="" selected></option>
+                        <option value="U">U: USB</option>
+                        <option value="B">B: BLE</option>
+                        <option value="W">W: WiFi</option>
+                        <option value="H">H: HOGP</option>
+                        <option value="P">P: PRG</option>
+                    </select>
+                    <button class="cmd-btn" onclick="sendParam('host', 'param_host')" disabled>送信</button>
+                </div>
+
+                <!-- RFIDアンテナ -->
+                <div class="cmd-row">
+                    <div class="cmd-label">RFIDアンテナ<small>rfid=0～2</small></div>
+                    <select id="param_rfid">
+                        <option value="" selected></option>
+                        <option value="0">0: 未使用</option>
+                        <option value="1">1: AMI2400X</option>
+                        <option value="2">2: AMI2450XY</option>
+                    </select>
+                    <button class="cmd-btn" onclick="sendParam('rfid', 'param_rfid')" disabled>送信</button>
+                </div>
+
+                <!-- デバイス名 -->
+                <div class="cmd-row">
+                    <div class="cmd-label">デバイス名<small>name= (最大15文字)</small></div>
+                    <input type="text" id="param_name" maxlength="15" placeholder="未入力時はAP-0820">
+                    <button class="cmd-btn" onclick="sendParam('name', 'param_name', true)" disabled>送信</button>
+                </div>
+
+                <!-- ブザー音色 -->
+                <div class="cmd-row">
+                    <div class="cmd-label">ブザー音色<small>tone=0040～5000 (4桁)</small></div>
+                    <input type="number" id="param_tone" maxlength="4" placeholder="2500" min="40" max="5000">
+                    <button class="cmd-btn" onclick="sendParam('tone', 'param_tone')" disabled>送信</button>
+                </div>
+
+                <!-- WiFi SSID -->
+                <div class="cmd-row">
+                    <div class="cmd-label">WiFi SSID<small>ssid= (最大32バイト)</small></div>
+                    <input type="text" id="param_ssid" maxlength="32" placeholder="SSIDを入力">
+                    <button class="cmd-btn" onclick="sendParam('ssid', 'param_ssid')" disabled>送信</button>
+                </div>
+
+                <!-- WiFi パスワード -->
+                <div class="cmd-row">
+                    <div class="cmd-label">WiFi パスワード<small>pass= (最大16バイト)</small></div>
+                    <input type="text" id="param_pass" maxlength="16" placeholder="パスワードを入力">
+                    <button class="cmd-btn" onclick="sendParam('pass', 'param_pass')" disabled>送信</button>
+                </div>
+
+                <!-- ポート番号 -->
+                <div class="cmd-row">
+                    <div class="cmd-label">ポート番号<small>port=0～65535</small></div>
+                    <input type="number" id="param_port" min="0" max="65535" placeholder="9004">
+                    <button class="cmd-btn" onclick="sendParam('port', 'param_port')" disabled>送信</button>
+                </div>
+
+                <!-- 自IPアドレス -->
+                <div class="cmd-row">
+                    <div class="cmd-label">自IPアドレス<small>ip= (0.0.0.0でDHCP使用)</small></div>
+                    <input type="text" id="param_ip" placeholder="0.0.0.0">
+                    <button class="cmd-btn" onclick="sendParam('ip', 'param_ip')" disabled>送信</button>
+                </div>
+
+                <!-- サブネットマスク -->
+                <div class="cmd-row">
+                    <div class="cmd-label">サブネットマスク<small>mask=</small></div>
+                    <input type="text" id="param_mask" placeholder="255.255.255.0">
+                    <button class="cmd-btn" onclick="sendParam('mask', 'param_mask')" disabled>送信</button>
+                </div>
+
+                <!-- ゲートウェイ -->
+                <div class="cmd-row">
+                    <div class="cmd-label">ゲートウェイ<small>gate=</small></div>
+                    <input type="text" id="param_gate" placeholder="0.0.0.0">
+                    <button class="cmd-btn" onclick="sendParam('gate', 'param_gate')" disabled>送信</button>
+                </div>
+
+                <!-- DNSサーバ -->
+                <div class="cmd-row">
+                    <div class="cmd-label">DNSサーバ<small>dns=</small></div>
+                    <input type="text" id="param_dns" placeholder="0.0.0.0">
+                    <button class="cmd-btn" onclick="sendParam('dns', 'param_dns')" disabled>送信</button>
+                </div>
+
+                <!-- ローバッテリレベル -->
+                <div class="cmd-row">
+                    <div class="cmd-label">ローバッテリ警告<small>bat=0～3300 mV</small></div>
+                    <input type="number" id="param_bat" min="0" max="3300" placeholder="2600">
+                    <button class="cmd-btn" onclick="sendParam('bat', 'param_bat')" disabled>送信</button>
+                </div>
+
+                <!-- QR読取データ編集 -->
+                <div class="cmd-row">
+                    <div class="cmd-label">QR読取データ編集<small>qr= (Qコマンド)</small></div>
+                    <input type="text" id="param_qr" placeholder="Q0 / Q000111 / Qx0011">
+                    <button class="cmd-btn" onclick="sendParam('qr', 'param_qr')" disabled>送信</button>
+                </div>
+
+                <!-- RFID読取ブロック数 -->
+                <div class="cmd-row">
+                    <div class="cmd-label">RFID読取ブロック数<small>rfbk=00～98 (00はUID)</small></div>
+                    <input type="number" id="param_rfbk" maxlength="2" placeholder="25" min="0" max="98">
+                    <button class="cmd-btn" onclick="sendParam('rfbk', 'param_rfbk')" disabled>送信</button>
+                </div>
+
+                <!-- BLE MTUサイズ -->
+                <div class="cmd-row">
+                    <div class="cmd-label">BLE MTUサイズ<small>mtu=23～512</small></div>
+                    <input type="number" id="param_mtu" min="23" max="512" placeholder="512">
+                    <button class="cmd-btn" onclick="sendParam('mtu', 'param_mtu')" disabled>送信</button>
+                </div>
+
+                <!-- 周辺機器デバイス名 -->
+                <div class="cmd-row">
+                    <div class="cmd-label">周辺機器デバイス名<small>peri= (最大12文字)</small></div>
+                    <input type="text" id="param_peri" maxlength="12" placeholder="例: cococore">
+                    <button class="cmd-btn" onclick="sendParam('peri', 'param_peri')" disabled>送信</button>
+                </div>
+
+                <!-- ファイルシステム (f00～f99) -->
+                <div class="fs-box">
+                    <div class="cmd-label">データファイル操作 (f00～f99)<small>※1レコード単位または、1000バイト以上は分割して送信</small></div>
+                    <div class="inline-inputs" style="margin-top:6px;">
+                        <select id="param_fnum" style="width: 90px;"></select>
+                        <input type="text" id="param_fdata" placeholder="書き込み・追記するデータ">
+                    </div>
+                    <div class="fs-controls">
+                        <button class="cmd-btn btn-sub" onclick="sendFileCmd('')" disabled>内容出力 (fxx)</button>
+                        <button class="cmd-btn" onclick="sendFileCmd('=')" disabled>上書き (fxx=)</button>
+                        <button class="cmd-btn" onclick="sendFileCmd('+')" disabled>追記 (fxx+)</button>
+                        <button class="cmd-btn btn-sub" onclick="sendFileCmd('r')" disabled>読取データ追記 (fxxr)</button>
+                        <button class="cmd-btn btn-sub" onclick="sendFileCmd('m')" disabled>メモリデータ追記 (fxxm)</button>
+                        <button class="cmd-btn btn-danger" onclick="sendFileCmd('del')" disabled>削除 (fxx=)</button>
+                    </div>
+                    <!-- CSV/TXT ファイル送受信 -->
+                    <div class="fs-file-io">
+                        <input type="file" id="dataFileInput" accept=".csv,.txt" style="display:none;" onchange="handleSendDataFile(event)">
+                        <select id="fileSendMode" style="width: auto; font-size: 0.82rem;">
+                            <option value="=">上書き (fxx=)</option>
+                            <option value="+">追記 (fxx+)</option>
+                        </select>
+                        <button class="cmd-btn btn-file" onclick="triggerSendDataFile()" disabled>CSV/TXT内容送信</button>
+                        <button class="cmd-btn btn-file" onclick="receiveAndExportFileData()" disabled>受信データ書き出し</button>
+                    </div>
+                </div>
+
+                <!-- ファイルシステム: WAV (a00～a99) -->
+                <div class="fs-box">
+                    <div class="cmd-label">WAVファイル操作 (a00～a99)<small>※1000バイト単位で分割送信</small></div>
+                    <div class="inline-inputs" style="margin-top:6px;">
+                        <select id="param_anum" style="width: 90px;"></select>
+                        <button class="cmd-btn btn-open" onclick="sendWavCmd('play')" disabled>再生 (axx)</button>
+                        <button class="cmd-btn btn-danger" onclick="sendWavCmd('del')" disabled>削除 (axx=)</button>
+                        <input type="file" id="wavFileInput" accept=".wav,audio/wav" style="display:none;" onchange="handleSendWavFile(event)">
+                        <button class="cmd-btn btn-file" onclick="triggerSendWavFile()" disabled>WAVファイル選択して追記 (axx+)</button>
+                    </div>
+                </div>
+
+                <!-- ファイルシステム (fcmd) -->
+                <div class="fs-box">
+                    <div class="cmd-label">プログラムファイル操作 (fcmd)</div>
+                    <div class="inline-inputs" style="margin-top:6px;">
+                        <div class="cmd-label"><small>fcmd=</small></div>
+                        <input type="text" id="param_fcmd" placeholder="PRGモード起動時実行コマンド">
+                        <button class="cmd-btn" onclick="sendParam('fcmd', 'param_fcmd')" disabled>書込</button>
+                    </div>
+                    <div class="fs-controls">
+                        <button class="cmd-btn btn-sub" onclick="sendCmd('fcmd')" disabled>内容出力 (fcmd)</button>
+                        <button class="cmd-btn btn-danger" onclick="sendCmd('fcmd=')" disabled>削除 (fcmd=)</button>
+                    </div>
+                </div>
+
+                <!-- 任意コマンド送信 -->
+                <div class="cmd-row" style="margin-top: 6px; border-top: 2px solid #e2e8f0; padding-top: 10px;">
+                    <div class="cmd-label">任意コマンド送信<small>末尾に&lt;CR&gt;自動付与</small></div>
+                    <input type="text" id="param_custom" placeholder="任意のコマンド文字列 例: cmd=,I,V,hr">
+                    <button class="cmd-btn" onclick="sendCustom()" disabled>送信</button>
+                </div>
+
+                <!-- バイナリ送信 -->
+                <div class="cmd-row">
+                    <div class="cmd-label">バイナリ送信<small>&lt;CR&gt;付与なし (HEX)</small></div>
+                    <input type="text" id="param_hex" placeholder="例: 05 0D / &lt;STX&gt; 31 32 &lt;ETX&gt; / 0x02 0x30">
+                    <button class="cmd-btn" onclick="sendHexCmd()" disabled>送信</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右パネル：通信ログ -->
+        <div class="panel">
+            <div class="log-controls">
+                <h2 style="border:none; margin:0; padding:0;">通信ログ</h2>
+                <label class="chk-label">
+                    <input type="checkbox" id="log_timestamp"> 時間表示
+                    <input type="checkbox" id="log_hex"> HEX表示
+                </label>
+                <div style="display:flex; gap:6px;">
+                    <button class="btn-sub" onclick="clearLog()">ログクリア</button>
+                    <button onclick="downloadLog()">ログ保存</button>
+                </div>
+            </div>
+            <textarea id="logArea" readonly></textarea>
+        </div>
+    </div>
+
+<script>
+let port, reader;
+let openFlag = false;
+let timeoutFlag = false;
+
+// 送信データ本体の上限（1000バイト以上は分割送信）
+const DATA_SPLIT_THRESHOLD = 1001;  // 分割バイト数 + CR
+const DATA_CHUNK_MAX_BYTES = 1000;  // 分割バイト数
+const CHUNK_SLEEP_MS = 50;
+
+// 書き出し処理中の一時受信コールバック（f00～f99ごとの保持は行わない）
+let exportRxCallback = null;
+
+// 分割送信時の <ESC>0<CR> 応答待機用リスナー
+let ackWaiter = null;
+
+// 制御コード表記 (<NUL>～<US>, <SPC>) とASCIIコードの対応表（< > 必須）
+const asciiControlMap = {
+    "<NUL>": 0x00, "<SOH>": 0x01, "<STX>": 0x02, "<ETX>": 0x03,
+    "<EOT>": 0x04, "<ENQ>": 0x05, "<ACK>": 0x06, "<BEL>": 0x07,
+    "<BS>":  0x08, "<HT>":  0x09, "<LF>":  0x0A, "<VT>":  0x0B,
+    "<FF>":  0x0C, "<CR>":  0x0D, "<SO>":  0x0E, "<SI>":  0x0F,
+    "<DLE>": 0x10, "<DC1>": 0x11, "<DC2>": 0x12, "<DC3>": 0x13,
+    "<DC4>": 0x14, "<NAK>": 0x15, "<SYN>": 0x16, "<ETB>": 0x17,
+    "<CAN>": 0x18, "<EM>":  0x19, "<SUB>": 0x1A, "<ESC>": 0x1B,
+    "<FS>":  0x1C, "<GS>":  0x1D, "<RS>":  0x1E, "<US>":  0x1F,
+    "<SPC>": 0x20
+};
+
+// <...> の形式にマッチする正規表現（大文字・小文字を区別しない）
+const asciiControlRegex = /(<(?:NUL|SOH|STX|ETX|EOT|ENQ|ACK|BEL|BS|HT|LF|VT|FF|CR|SO|SI|DLE|DC1|DC2|DC3|DC4|NAK|SYN|ETB|CAN|EM|SUB|ESC|FS|GS|RS|US|SPC)>)/gi;
+
+// conf 受信データを各パラメータごとにキャプチャする際のフラグとバッファ
+let confCaptureActive = false;
+let confBuffer = "";
+let confTimer = null;
+
+// 一括送信対象のパラメータキー一覧（順序通りに送信される）
+const SETTING_KEYS = [
+    "log", "read", "host", "rfid", "name", "tone",
+    "ssid", "pass", "port", "ip", "mask", "gate", "dns",
+    "bat", "qr", "rfbk", "mtu", "peri"
+];
+
+// 初期化処理
+window.addEventListener('DOMContentLoaded', () => {
+    const fnumSelect = document.getElementById('param_fnum');
+    const anumSelect = document.getElementById('param_anum');
+    for (let i = 0; i <= 99; i++) {
+        const num = String(i).padStart(2, '0');
+
+        const fOpt = document.createElement('option');
+        fOpt.value = 'f' + num;
+        fOpt.textContent = 'f' + num;
+        fnumSelect.appendChild(fOpt);
+
+        const aOpt = document.createElement('option');
+        aOpt.value = 'a' + num;
+        aOpt.textContent = 'a' + num;
+        anumSelect.appendChild(aOpt);
+    }
+
+    if ("serial" in navigator) {
+        addLog("[SYS] デバイスをUSB接続し [ポート Open] ボタンで選択してください。");
+    } else {
+        addLog("[ERR] このブラウザは Web Serial API に対応していません。Chrome または Edge を使用してください。");
+    }
+});
+
+navigator.serial?.addEventListener('connect', () => {
+    addLog("[SYS] USBケーブルが接続されました。");
+});
+
+navigator.serial?.addEventListener('disconnect', () => {
+    addLog("[SYS] USBケーブルが切断されました。");
+    setConnectedState(false);
+});
+
+function setConnectedState(connected) {
+    openFlag = connected;
+    const badge = document.getElementById('connStatus');
+    badge.textContent = connected ? "接続中" : "未接続";
+    badge.className = connected ? "status-badge connected" : "status-badge";
+
+    document.getElementById('btnOpen').disabled = connected;
+    document.getElementById('btnClose').disabled = !connected;
+    document.querySelectorAll('.cmd-btn').forEach(btn => {
+        btn.disabled = !connected;
+    });
+}
+
+function sleep(ms) {
+    return new Promise(res => setTimeout(res, ms));
+}
+
+// 受信バイト列に <ESC>0<CR> (0x1B, 0x30, 0x0D) が含まれるか判定
+function containsAckEsc0Cr(bytes) {
+    for (let i = 0; i <= bytes.length - 3; i++) {
+        if (bytes[i] === 0x1B && bytes[i + 1] === 0x30 && bytes[i + 2] === 0x0D) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// <ESC>0<CR> の応答を待機する
+function waitForAckResponse(timeoutMs) {
+    return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+            if (ackWaiter) ackWaiter = null;
+            reject(new Error(`応答 <ESC>0<CR> タイムアウト（${timeoutMs}ms）`));
+        }, timeoutMs);
+
+        ackWaiter = {
+            resolve: () => {
+                clearTimeout(timer);
+                ackWaiter = null;
+                resolve();
+            }
+        };
+    });
+}
+
+// 通常の文字列部分を現在のエンコード設定でバイト配列に変換
+function encodePlainString(str) {
+    const enc = document.getElementById('encodeSelect').value;
+    return (enc === "shift-jis") ? sjisEncode(str) : new TextEncoder().encode(str);
+}
+
+// 制御コード表記 (<...>) をASCIIバイトに変換しつつ指定エンコードのバイト配列に変換
+function encodeString(str) {
+    const parts = str.split(asciiControlRegex);
+    const buffer = [];
+    for (const part of parts) {
+        if (!part) continue;
+        const upper = part.toUpperCase();
+        if (upper in asciiControlMap) {
+            buffer.push(asciiControlMap[upper]);
+        } else {
+            buffer.push(...encodePlainString(part));
+        }
+    }
+    return Uint8Array.from(buffer);
+}
+
+// 16進数文字列と <...> 制御コード表記をバイト列に変換（不要文字は無視、奇数桁の末尾は切り捨て）
+function parseHexBytes(rawStr) {
+    const parts = rawStr.split(asciiControlRegex);
+    const byteList = [];
+    let oddIgnored = false;
+
+    for (const part of parts) {
+        if (!part) continue;
+        const upper = part.toUpperCase();
+        if (upper in asciiControlMap) {
+            byteList.push(asciiControlMap[upper]);
+        } else {
+            let hexOnly = part.replace(/[^0-9a-fA-F]/g, '');
+            if (hexOnly.length % 2 !== 0) {
+                hexOnly = hexOnly.slice(0, -1);
+                oddIgnored = true;
+            }
+            for (let i = 0; i < hexOnly.length; i += 2) {
+                byteList.push(parseInt(hexOnly.slice(i, i + 2), 16));
+            }
+        }
+    }
+
+    return { bytes: new Uint8Array(byteList), oddIgnored };
+}
+
+// バイナリ送信（16進数文字列 + <...> 制御コード表記、末尾に <CR> は付与しない）
+async function sendHexCmd() {
+    if (!openFlag || !port || !port.writable) {
+        addLog("[ERR] ポートが開いていません。");
+        return false;
+    }
+
+    const rawHex = document.getElementById('param_hex').value;
+    const { bytes, oddIgnored } = parseHexBytes(rawHex);
+    if (bytes.length === 0) {
+        alert("送信する16進数データを入力してください。");
+        return false;
+    }
+    if (oddIgnored) {
+        addLog("[WARN] 16進数桁数が奇数のため末尾の1文字を無視しました。");
+    }
+
+    const writer = port.writable.getWriter();
+    try {
+        await writer.write(bytes);
+        const hexStr = createHexString(bytes);
+        if (document.getElementById('log_hex').checked) {
+            addLog(`<< HEX (${bytes.length}B) [${hexStr}]`);
+        } else {
+            addLog(`<< HEX (${bytes.length}B): ${hexStr}`);
+        }
+        return true;
+    } catch (e) {
+        addLog(`[ERR] 送信エラー: ${e.message}`);
+        return false;
+    } finally {
+        writer.releaseLock();
+    }
+}
+
+// マルチバイト文字や <...> トークンが途中で切れないように、指定バイト数以下のチャンク配列に分割
+function splitStringByByteLength(str, maxBytes) {
+    const chunks = [];
+    const tokens = str.split(asciiControlRegex).filter(Boolean);
+    let currentStr = "";
+    let currentBytes = 0;
+
+    for (const token of tokens) {
+        const upper = token.toUpperCase();
+        if (upper in asciiControlMap) {
+            if (currentBytes + 1 > maxBytes && currentStr.length > 0) {
+                chunks.push(currentStr);
+                currentStr = token;
+                currentBytes = 1;
+            } else {
+                currentStr += token;
+                currentBytes += 1;
+            }
+            continue;
+        }
+
+        for (const ch of token) {
+            const chBytes = encodePlainString(ch).length;
+            if (currentBytes + chBytes > maxBytes && currentStr.length > 0) {
+                chunks.push(currentStr);
+                currentStr = ch;
+                currentBytes = chBytes;
+            } else {
+                currentStr += ch;
+                currentBytes += chBytes;
+            }
+        }
+    }
+    if (currentStr.length > 0) {
+        chunks.push(currentStr);
+    }
+    return chunks;
+}
+
+// テキストデータ本体を送信（requireAck=true なら1000バイト未満でも毎回 <ESC>0<CR> を確認）
+async function sendChunkedText(initialPrefix, appendPrefix, textData, displayLabel = null, options = {}) {
+    const { requireAck = false, manageButtons = true } = options;
+
+    if (!openFlag || !port || !port.writable) {
+        addLog("[ERR] ポートが開いていません。");
+        throw new Error("ポートが開いていません。");
+    }
+
+    const totalPayloadBytes = encodeString(textData).length;
+    const ackTimeoutMs = Number(document.getElementById('ackTimeoutSelect').value) || 5000;
+    const label = displayLabel ? `${displayLabel}` : `${initialPrefix}...`;
+
+    if (totalPayloadBytes < DATA_SPLIT_THRESHOLD && !requireAck) {
+        const cmdStr = `${initialPrefix}${textData}`;
+        if (displayLabel) {
+            await sendCmdSilent(cmdStr, displayLabel);
+        } else {
+            await sendCmd(cmdStr);
+        }
+        return;
+    }
+
+    const chunks = (totalPayloadBytes < DATA_SPLIT_THRESHOLD)
+        ? [textData]
+        : splitStringByByteLength(textData, DATA_CHUNK_MAX_BYTES);
+
+    if (chunks.length > 1) {
+        addLog(`[SYS] ${label} 分割送信（${totalPayloadBytes} バイト / 分割数 ${chunks.length}）...`);
+    }
+
+    if (manageButtons) {
+        document.querySelectorAll('.cmd-btn').forEach(btn => btn.disabled = true);
+    }
+
+    try {
+        for (let i = 0; i < chunks.length; i++) {
+            if (!openFlag || !port || !port.writable) {
+                throw new Error("ポートが切断されたため送信を中断しました。");
+            }
+            const prefix = (i === 0) ? initialPrefix : appendPrefix;
+            const cmdStr = `${prefix}${chunks[i]}`;
+            const ackPromise = waitForAckResponse(ackTimeoutMs);
+
+            await sendCmdRaw(encodeString(cmdStr));
+            addLog(`[SYS] 送信 ${label} (${prefix}, ${encodeString(chunks[i]).length} bytes)`);
+            await ackPromise;
+
+            if (i < chunks.length - 1) {
+                await sleep(CHUNK_SLEEP_MS);
+            }
+        }
+    } catch (e) {
+        addLog(`[ERR] 送信エラー（${label}）: ${e.message}`);
+        throw e;
+    } finally {
+        ackWaiter = null;
+        if (manageButtons && openFlag) {
+            document.querySelectorAll('.cmd-btn').forEach(btn => btn.disabled = false);
+        }
+    }
+}
+
+// バイナリデータ（WAV等）を送信（1000バイト以上は分割送信）
+async function sendChunkedBytes(initialPrefix, appendPrefix, byteData, displayLabel) {
+    if (!openFlag || !port || !port.writable) {
+        addLog("[ERR] ポートが開いていません。");
+        return;
+    }
+
+    const isSplit = byteData.length >= DATA_SPLIT_THRESHOLD;
+    const totalChunks = Math.max(1, Math.ceil(byteData.length / DATA_CHUNK_MAX_BYTES));
+    const ackTimeoutMs = Number(document.getElementById('ackTimeoutSelect').value) || 5000;
+
+    if (isSplit) {
+        addLog(`[SYS] ${displayLabel} 送信開始（${byteData.length} バイト / 分割数 ${totalChunks}）...`);
+    } else {
+        addLog(`[SYS] ${displayLabel} 送信開始（${byteData.length} バイト）...`);
+    }
+
+    document.querySelectorAll('.cmd-btn').forEach(btn => btn.disabled = true);
+
+    try {
+        let offset = 0;
+        for (let i = 0; i < totalChunks; i++) {
+            if (!openFlag) {
+                addLog("[ERR] ポートが切断されたため送信を中断しました。");
+                break;
+            }
+            const prefix = (i === 0) ? initialPrefix : appendPrefix;
+            const prefixBytes = new TextEncoder().encode(prefix);
+            const slice = byteData.slice(offset, offset + DATA_CHUNK_MAX_BYTES);
+            offset += slice.length;
+
+            const packet = new Uint8Array(prefixBytes.length + slice.length + 1);
+            packet.set(prefixBytes, 0);
+            packet.set(slice, prefixBytes.length);
+            packet[packet.length - 1] = 0x0D; // 末尾に <CR>
+
+            const ackPromise = isSplit ? waitForAckResponse(ackTimeoutMs) : null;
+
+            const writer = port.writable.getWriter();
+            try {
+                await writer.write(packet);
+            } finally {
+                writer.releaseLock();
+            }
+
+            addLog(`[SYS] 送信 ${i + 1}/${totalChunks} (${prefix}, ${slice.length} bytes)...`);
+            if (isSplit) {
+                await ackPromise;
+            }
+
+            if (i < totalChunks - 1) {
+                await sleep(CHUNK_SLEEP_MS);
+            }
+        }
+        addLog(`[SYS] 送信が完了しました: ${displayLabel}`);
+    } catch (e) {
+        addLog(`[ERR] 送信エラー: ${e.message}`);
+    } finally {
+        ackWaiter = null;
+        if (openFlag) {
+            document.querySelectorAll('.cmd-btn').forEach(btn => btn.disabled = false);
+        }
+    }
+}
+
+// 現在のフォーム設定値をJSONとしてダウンロード
+function exportJsonFile() {
+    const configObj = {};
+    SETTING_KEYS.forEach(key => {
+        const el = document.getElementById(`param_${key}`);
+        if (el) {
+            configObj[key] = el.value;
+        }
+    });
+
+    const jsonStr = JSON.stringify(configObj, null, 2);
+    const blob = new Blob([jsonStr], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+    const fileName = `AP-0820_Config_${dateStr}.json`;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    addLog(`[SYS] ${fileName}`);
+}
+
+// JSONファイルを読み込んでフォームへ反映
+function importJsonFile(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const fileReader = new FileReader();
+    fileReader.onload = function(e) {
+        try {
+            const parsed = JSON.parse(e.target.result);
+            let count = 0;
+            SETTING_KEYS.forEach(key => {
+                const el = document.getElementById(`param_${key}`);
+                if (el && parsed[key] !== undefined) {
+                    el.value = String(parsed[key]);
+                    count++;
+                }
+            });
+            addLog(`[SYS] ${file.name} を読み込みました（${count}項目）。`);
+        } catch (err) {
+            alert("JSONファイルの解析に失敗しました。フォーマットを確認してください。");
+            addLog(`[ERR] JSON読込エラー: ${err.message}`);
+        }
+        event.target.value = "";
+    };
+    fileReader.readAsText(file);
+}
+
+// CSV/TXTファイル選択ダイアログを開く
+function triggerSendDataFile() {
+    if (!openFlag || !port || !port.writable) {
+        addLog("[ERR] ポートが開いていません。");
+        return;
+    }
+    document.getElementById('dataFileInput').click();
+}
+
+// 選択されたCSV/TXTファイルの内容を1行単位で送信（1行毎に <ESC>0<CR> を確認）
+function handleSendDataFile(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const fnum = document.getElementById('param_fnum').value;
+    const mode = document.getElementById('fileSendMode').value; // '=' or '+'
+    const enc = document.getElementById('encodeSelect').value;
+
+    const fileReader = new FileReader();
+    fileReader.onload = async function(e) {
+        try {
+            if (!openFlag || !port || !port.writable) {
+                addLog("[ERR] ポートが開いていません。");
+                return;
+            }
+
+            const normalized = e.target.result.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+            const lines = normalized.split("\n");
+            if (lines.length > 0 && lines[lines.length - 1] === "") {
+                lines.pop();
+            }
+
+            if (lines.length === 0) {
+                addLog(`[ERR] 送信対象のデータが空です: ${file.name}`);
+                return;
+            }
+
+            addLog(`[SYS] ${file.name} 送信開始（件数 ${lines.length}）...`);
+            document.querySelectorAll('.cmd-btn').forEach(btn => btn.disabled = true);
+
+            let sentCount = 0;
+            for (let i = 0; i < lines.length; i++) {
+                if (!openFlag || !port || !port.writable) {
+                    addLog("[ERR] ポートが切断されたため送信を中断しました。");
+                    break;
+                }
+
+                const line = lines[i];
+                const lineMode = (sentCount === 0) ? mode : "+";
+                const label = `${i + 1}/${lines.length}件目`;
+
+                await sendChunkedText(`${fnum}${lineMode}`, `${fnum}+`, line, label, {
+                    requireAck: true,
+                    manageButtons: false
+                });
+                sentCount++;
+
+                if (i < lines.length - 1) {
+                    await sleep(CHUNK_SLEEP_MS);
+                }
+            }
+
+            addLog(`[SYS] ${file.name} の送信が完了しました（件数 ${sentCount}）。`);
+        } catch (err) {
+            addLog(`[SYS] 送信を中断しました。`);
+        } finally {
+            ackWaiter = null;
+            event.target.value = "";
+            if (openFlag) {
+                document.querySelectorAll('.cmd-btn').forEach(btn => btn.disabled = false);
+            }
+        }
+    };
+    fileReader.readAsText(file, enc === "shift-jis" ? "Shift_JIS" : "UTF-8");
+}
+
+// WAVファイル選択ダイアログを開く
+function triggerSendWavFile() {
+    if (!openFlag || !port || !port.writable) {
+        addLog("[ERR] ポートが開いていません。");
+        return;
+    }
+    document.getElementById('wavFileInput').click();
+}
+
+// 選択されたWAVファイルを a00+ で送信（1000バイト以上は自動分割）
+function handleSendWavFile(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const anum = document.getElementById('param_anum').value;
+    const fileReader = new FileReader();
+    fileReader.onload = async function(e) {
+        const byteData = new Uint8Array(e.target.result);
+        await sendChunkedBytes(`${anum}+`, `${anum}+`, byteData, file.name);
+        event.target.value = "";
+    };
+    fileReader.readAsArrayBuffer(file);
+}
+
+// バイト配列の末尾に <CR> を付与して送信（ログ出力なし）
+async function sendCmdRaw(dataAry) {
+    const byteAry = new Uint8Array([...dataAry, 0x0D]);
+    const writer = port.writable.getWriter();
+    try {
+        await writer.write(byteAry);
+    } finally {
+        writer.releaseLock();
+    }
+}
+
+// コマンド実データをログに出さず、ファイル名のみをログ表示して送信
+async function sendCmdSilent(cmdStr, displayFileName) {
+    if (!openFlag || !port || !port.writable) {
+        addLog("[ERR] ポートが開いていません。");
+        return;
+    }
+
+    const dataAry = encodeString(cmdStr);
+    try {
+        await sendCmdRaw(dataAry);
+        addLog(`[SYS] ${displayFileName}`);
+    } catch (e) {
+        addLog(`[ERR] 送信エラー: ${e.message}`);
+    }
+}
+
+// 1. ファイル名を入力 -> 2. 選択中の fxx を送信してデータ受信 -> 3. 一時データをファイル出力（保持しない）
+async function receiveAndExportFileData() {
+    if (!openFlag || !port || !port.writable) {
+        addLog("[ERR] ポートが開いていません。");
+        return;
+    }
+
+    const fnum = document.getElementById('param_fnum').value;
+    const dateStr = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "");
+    const defaultName = `${fnum}_${dateStr}.csv`;
+
+    const fileName = prompt(`${fnum} の保存ファイル名を入力してください（.csv または .txt）:`, defaultName);
+    if (!fileName) return;
+
+    const timeoutVal = Number(document.getElementById('timeoutSelect').value) || 50;
+    const idleWaitMs = Math.max(timeoutVal * 2 + 100, 250);
+    const maxWaitMs = 5000;
+
+    let tempBuffer = "";
+    let lastRxTime = Date.now();
+
+    exportRxCallback = (decodedStr) => {
+        tempBuffer += decodedStr;
+        lastRxTime = Date.now();
+    };
+
+    document.querySelectorAll('.cmd-btn').forEach(btn => btn.disabled = true);
+
+    try {
+        await sendCmd(fnum);
+
+        const startTime = Date.now();
+        lastRxTime = startTime;
+
+        await new Promise(resolve => {
+            const timer = setInterval(() => {
+                const now = Date.now();
+                const hasData = tempBuffer.length > 0;
+                const isIdle = (now - lastRxTime) >= idleWaitMs;
+                if ((hasData && isIdle) || (now - startTime) >= maxWaitMs) {
+                    clearInterval(timer);
+                    resolve();
+                }
+            }, 50);
+        });
+
+        const enc = document.getElementById('encodeSelect').value;
+        let blob;
+        if (enc === "shift-jis") {
+            const sjisBytes = sjisEncode(tempBuffer);
+            blob = new Blob([sjisBytes], { type: "text/plain;charset=shift-jis" });
+        } else {
+            blob = new Blob([tempBuffer], { type: "text/plain;charset=utf-8" });
+        }
+
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        addLog(`[SYS] ${fileName}`);
+    } finally {
+        exportRxCallback = null;
+        tempBuffer = "";
+        if (openFlag) {
+            document.querySelectorAll('.cmd-btn').forEach(btn => btn.disabled = false);
+        }
+    }
+}
+
+// 入力済みパラメータの一括送信
+async function sendBatchSettings() {
+    if (!openFlag || !port || !port.writable) {
+        addLog("[ERR] ポートが開いていません。");
+        return;
+    }
+
+    const queue = [];
+    SETTING_KEYS.forEach(key => {
+        const el = document.getElementById(`param_${key}`);
+        if (el && el.value.trim() !== "") {
+            queue.push(`${key}=${el.value.trim()}`);
+        }
+    });
+
+    if (queue.length === 0) {
+        alert("送信対象のパラメータが入力されていません。");
+        return;
+    }
+
+    const autoReset = document.getElementById('autoResetAfterBatch').checked;
+    const msg = `入力済みの ${queue.length} 件の設定を一括送信します。` +
+                (autoReset ? "\n送信完了後にマイコンを再起動 (reset) します。" : "") +
+                "\nよろしいですか？";
+
+    if (!confirm(msg)) return;
+
+    const ackTimeoutMs = Number(document.getElementById('ackTimeoutSelect').value) || 5000;
+
+    document.querySelectorAll('.cmd-btn').forEach(btn => btn.disabled = true);
+    addLog(`[SYS] 一括送信を開始します（全 ${queue.length} 件）...`);
+
+    try {
+        for (let i = 0; i < queue.length; i++) {
+            if (!openFlag || !port || !port.writable) {
+                throw new Error("ポートが切断されたため送信を中断しました。");
+            }
+
+            const cmd = queue[i];
+            const ackPromise = waitForAckResponse(ackTimeoutMs);
+
+            await sendCmd(cmd);
+            await ackPromise;
+
+            if (i < queue.length - 1) {
+                await sleep(150);
+            }
+        }
+
+        addLog("[SYS] 全パラメータの送信が完了しました。");
+
+        if (autoReset) {
+            await sleep(200);
+            await sendCmd("reset");
+        }
+    } catch (e) {
+        addLog(`[ERR] 一括送信エラー: ${e.message}`);
+    } finally {
+        ackWaiter = null;
+        if (openFlag) {
+            document.querySelectorAll('.cmd-btn').forEach(btn => btn.disabled = false);
+        }
+    }
+}
+
+// SJISエンコードテーブル構築
+const sjisTable = { '\u00a5': 0x5c, '\u203e': 0x7e, '\u301c': 0x8160 };
+const sjisDecoder = new TextDecoder('shift-jis');
+for (let i = 0x81; i <= 0xfc; i++) {
+    if (i <= 0x84 || (i >= 0x87 && i <= 0x9f) || (i >= 0xe0 && i <= 0xea) || (i >= 0xed && i <= 0xee) || i >= 0xfa) {
+        for (let j = 0x40; j <= 0xfc; j++) {
+            const c = sjisDecoder.decode(new Uint8Array([i, j]));
+            if (c.length === 1 && c !== '\ufffd' && !sjisTable[c]) {
+                sjisTable[c] = (i << 8) | j;
+            }
+        }
+    }
+}
+
+function sjisEncode(content) {
+    let buffer = [];
+    for (let i = 0; i < content.length; i++) {
+        const c = content.codePointAt(i);
+        if (c > 0xffff) i++;
+        if (c < 0x80) {
+            buffer.push(c);
+        } else if (c >= 0xff61 && c <= 0xff9f) {
+            buffer.push(c - 0xfec0);
+        } else {
+            const d = sjisTable[String.fromCodePoint(c)] || 0x3f;
+            if (d > 0xff) {
+                buffer.push((d >> 8) & 0xff, d & 0xff);
+            } else {
+                buffer.push(d);
+            }
+        }
+    }
+    return Uint8Array.from(buffer);
+}
+
+function createHexString(ary) {
+    return Array.from(ary).map(b => b.toString(16).padStart(2, '0').toUpperCase()).join(' ');
+}
+
+function formatReadableText(bytes) {
+    const enc = document.getElementById('encodeSelect').value;
+    const decoder = new TextDecoder(enc);
+    const rawStr = decoder.decode(bytes);
+    return rawStr
+        .replace(/\x00/g, '<NUL>')
+        .replace(/\x01/g, '<SOH>')
+        .replace(/\x02/g, '<STX>')
+        .replace(/\x03/g, '<ETX>')
+        .replace(/\x04/g, '<EOT>')
+        .replace(/\x05/g, '<ENQ>')
+        .replace(/\x06/g, '<ACK>')
+        .replace(/\x07/g, '<BEL>')
+        .replace(/\x08/g, '<BS>')
+        .replace(/\x09/g, '<HT>')
+        .replace(/\x0a/g, '<LF>')
+        .replace(/\x0b/g, '<VT>')
+        .replace(/\x0c/g, '<FF>')
+        .replace(/\r/g, '<CR>')
+        .replace(/\x0e/g, '<SO>')
+        .replace(/\x0f/g, '<SI>')
+        .replace(/\x10/g, '<DLE>')
+        .replace(/\x11/g, '<DC1>')
+        .replace(/\x12/g, '<DC2>')
+        .replace(/\x13/g, '<DC3>')
+        .replace(/\x14/g, '<DC4>')
+        .replace(/\x15/g, '<NAK>')
+        .replace(/\x16/g, '<SYN>')
+        .replace(/\x17/g, '<ETB>')
+        .replace(/\x18/g, '<CAN>')
+        .replace(/\x19/g, '<EM>')
+        .replace(/\x1a/g, '<SUB>')
+        .replace(/\x1b/g, '<ESC>')
+        .replace(/\x1c/g, '<FS>')
+        .replace(/\x1d/g, '<GS>')
+        .replace(/\x1e/g, '<RS>')
+        .replace(/\x1f/g, '<US>');
+//        .replace(/\x20/g, '<SPC>');
+}
+
+function addLog(msg) {
+    const textarea = document.getElementById('logArea');
+    if (document.getElementById('log_timestamp').checked) {
+        const now = new Date();
+        const ts = now.toTimeString().split(' ')[0] + '.' + String(now.getMilliseconds()).padStart(3, '0');
+        msg = `[${ts}] ${msg}`;
+    }
+    textarea.value += `${msg}\n`;
+    textarea.scrollTop = textarea.scrollHeight;
+}
+
+async function openButtonClick() {
+    if (openFlag) return;
+    try {
+        port = await navigator.serial.requestPort();
+    } catch (e) {
+        addLog(`[SYS] ポート選択キャンセル: ${e.message}`);
+        return;
+    }
+
+    try {
+        await port.open({
+            baudRate: 38400,
+            dataBits: 8,
+            stopBits: 1,
+            parity: "none",
+            flowControl: "none",
+            bufferSize: 255
+        });
+        addLog("[SYS] シリアルポートをオープンしました。");
+    } catch (e) {
+        addLog(`[ERR] ポートオープン失敗: ${e.message}`);
+        return;
+    }
+
+    setConnectedState(true);
+    await port.setSignals({ dataTerminalReady: true, requestToSend: true });
+
+    await recvSerial();
+
+    try {
+        await port.close();
+    } catch (e) {}
+    addLog("[SYS] シリアルポートをクローズしました。");
+    setConnectedState(false);
+}
+
+function closeButtonClick() {
+    if (!openFlag) return;
+    openFlag = false;
+    try {
+        if (reader) reader.cancel();
+    } catch (e) {
+        addLog(`[ERR] クローズ処理エラー: ${e.message}`);
+    }
+}
+
+function outputReceivedData(bytes) {
+    if (ackWaiter && containsAckEsc0Cr(bytes)) {
+        ackWaiter.resolve();
+    }
+
+    if (confCaptureActive) {
+        confBuffer += decodedStr;
+        scheduleConfApply();
+    }
+
+    const enc = document.getElementById('encodeSelect').value;
+    const decoder = new TextDecoder(enc);
+    const decodedStr = decoder.decode(bytes);
+
+    if (exportRxCallback) {
+        exportRxCallback(decodedStr);
+    }
+
+    const readable = formatReadableText(bytes);
+    if (document.getElementById('log_hex').checked) {
+        const hex = createHexString(bytes);
+        addLog(`>> ${readable} [${hex}]`);
+    } else {
+        addLog(`>> ${readable}`);
+    }
+}
+
+async function recvSerial() {
+    while (port && port.readable && openFlag) {
+        reader = port.readable.getReader();
+        let receivedBytes = new Uint8Array(0);
+        let timeoutId = null;
+
+        try {
+            while (true) {
+                const timeout = Number(document.getElementById('timeoutSelect').value);
+                timeoutFlag = false;
+                if (timeout > 0) {
+                    timeoutId = setTimeout(() => {
+                        timeoutFlag = true;
+                        reader.releaseLock();
+                    }, timeout);
+                }
+
+                const { value, done } = await reader.read();
+                if (timeout > 0) clearTimeout(timeoutId);
+                if (done) break;
+
+                if (timeout === 0) {
+                    outputReceivedData(value);
+                } else {
+                    const temp = new Uint8Array(receivedBytes.length + value.length);
+                    temp.set(receivedBytes);
+                    temp.set(value, receivedBytes.length);
+                    receivedBytes = temp;
+                }
+            }
+            reader.releaseLock();
+        } catch (e) {
+            if (timeoutFlag) {
+                if (receivedBytes.length > 0) {
+                    outputReceivedData(receivedBytes);
+                }
+            } else {
+                if (timeoutId) clearTimeout(timeoutId);
+                if (openFlag) addLog(`[ERR] 受信エラー: ${e.message}`);
+            }
+        }
+    }
+}
+
+async function sendCmd(cmdStr) {
+    if (!openFlag || !port || !port.writable) {
+        addLog("[ERR] ポートが開いていません。");
+        return;
+    }
+
+    const dataAry = encodeString(cmdStr);
+    const byteAry = new Uint8Array([...dataAry, 0x0D]);
+
+    const writer = port.writable.getWriter();
+    try {
+        await writer.write(byteAry);
+        if (document.getElementById('log_hex').checked) {
+            addLog(`<< ${cmdStr}<CR> [${createHexString(byteAry)}]`);
+        } else {
+            addLog(`<< ${cmdStr}<CR>`);
+        }
+        if (cmdStr === "conf") {
+            confCaptureActive = true;
+            confBuffer = "";
+            scheduleConfApply();
+        }
+    } catch (e) {
+        addLog(`[ERR] 送信エラー: ${e.message}`);
+    } finally {
+        writer.releaseLock();
+    }
+}
+
+function sendParam(key, inputId, allowEmpty = false) {
+    const val = document.getElementById(inputId).value;
+    if (!allowEmpty && val === "") {
+        alert(`「${key}」のパラメータを入力してください。`);
+        return;
+    }
+    sendCmd(`${key}=${val}`);
+}
+
+function sendFileCmd(mode) {
+    const fnum = document.getElementById('param_fnum').value;
+    const fdata = document.getElementById('param_fdata').value;
+
+    if (mode === 'del') {
+        if (!confirm(`ファイル ${fnum} を削除しますか？`)) return;
+        sendCmd(`${fnum}=`);
+    } else if (mode === '=' || mode === '+') {
+        if (fdata === "") {
+            alert("書き込むデータを入力してください。");
+            return;
+        }
+        sendChunkedText(`${fnum}${mode}`, `${fnum}+`, fdata);
+    } else {
+        sendCmd(`${fnum}${mode}`);
+    }
+}
+
+function sendWavCmd(mode) {
+    const anum = document.getElementById('param_anum').value;
+
+    if (mode === 'play') {
+        sendCmd(`${anum}`);
+    } else if (mode === 'del') {
+        if (!confirm(`WAVファイル ${anum}.wav を削除しますか？`)) return;
+        sendCmd(`${anum}=`);
+    }
+}
+
+function sendCustom() {
+    const val = document.getElementById('param_custom').value;
+    if (val === "") return;
+    sendCmd(val);
+}
+
+function confirmClear() {
+    if (confirm("【警告】すべての動作設定値を初期化します。\n本当によろしいですか？")) {
+        sendCmd("clear");
+    }
+}
+
+function fileFormat() {
+    if (confirm("【警告】ファイルシステムをフォーマットします。\n本当によろしいですか？")) {
+        sendCmd("format");
+    }
+}
+
+function clearLog() {
+    document.getElementById('logArea').value = "";
+}
+
+function downloadLog() {
+    const output = document.getElementById('logArea').value;
+    if (!output) return;
+    const blob = new Blob([output], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    const dateStr = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "");
+    const fileName = `AP-0820_Log_${dateStr}.txt`;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    addLog(`[SYS] ${fileName}`);
+}
+
+// conf 受信データをパースして各設定項目へ反映
+function applyConfigText(rawText) {
+    const lines = rawText.split(/\r\n|\n/);
+    let appliedCount = 0;
+
+    for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+
+        const eqIdx = trimmed.indexOf("=");
+        if (eqIdx === -1) continue;
+
+        const key = trimmed.slice(0, eqIdx).trim();
+        const val = trimmed.slice(eqIdx + 1);
+
+        if (!SETTING_KEYS.includes(key)) continue;
+
+        const el = document.getElementById(`param_${key}`);
+        if (el) {
+            el.value = val;
+            appliedCount++;
+        }
+    }
+
+    if (appliedCount === 0) {
+        addLog("[WARN] 設定値が受信できませんでした。");
+    }
+}
+
+function scheduleConfApply() {
+    if (confTimer) clearTimeout(confTimer);
+    const timeoutVal = Number(document.getElementById('timeoutSelect').value) || 50;
+    const waitMs = Math.max(timeoutVal * 2 + 150, 300);
+
+    confTimer = setTimeout(() => {
+        const buf = confBuffer;
+        confCaptureActive = false;
+        confBuffer = "";
+        confTimer = null;
+        applyConfigText(buf);
+    }, waitMs);
+}
+</script>
+</body>
+</html>
